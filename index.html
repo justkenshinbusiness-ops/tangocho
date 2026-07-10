@@ -418,7 +418,18 @@ function renderEdit() {
   });
 
   html += `</div>
-  <button class="btn add-card-btn" id="addCard">+ カードを追加</button>`;
+  <div class="backup-actions" style="margin-top:4px">
+    <button class="btn" id="addCard">+ カードを追加</button>
+    <button class="btn ghost" id="bulkToggle">まとめて追加</button>
+  </div>
+  <div class="backup-panel" id="bulkPanel" hidden>
+    <p>1行につき1枚のカードになります。表と裏は「,」(カンマ)かタブで区切ってください(Excelやスプレッドシートからの貼り付けもOK)。<br>例: apple, りんご</p>
+    <textarea id="bulkText" placeholder="apple, りんご&#10;book, 本&#10;run, 走る"></textarea>
+    <div class="backup-actions">
+      <button class="btn" id="bulkAdd">追加する</button>
+    </div>
+    <div class="backup-msg" id="bulkMsg"></div>
+  </div>`;
   app.innerHTML = html;
 
   document.getElementById("backBtn").onclick = () => { view = { name: "list" }; render(); };
@@ -428,7 +439,7 @@ function renderEdit() {
   nameInput.oninput = () => { d.name = nameInput.value.trim() || "無題"; save(); };
 
   const autosize = t => { t.style.height = "auto"; t.style.height = t.scrollHeight + "px"; };
-  app.querySelectorAll("textarea").forEach(t => {
+  app.querySelectorAll(".card-fields textarea").forEach(t => {
     autosize(t);
     t.oninput = () => {
       autosize(t);
@@ -452,6 +463,29 @@ function renderEdit() {
     const rows = app.querySelectorAll(".card-row");
     rows[rows.length - 1].querySelector("textarea").focus();
     rows[rows.length - 1].scrollIntoView({ block: "center" });
+  };
+
+  const bulkPanel = document.getElementById("bulkPanel");
+  const bulkText = document.getElementById("bulkText");
+  const bulkMsg = t => { document.getElementById("bulkMsg").textContent = t; };
+  document.getElementById("bulkToggle").onclick = () => {
+    bulkPanel.hidden = !bulkPanel.hidden;
+    if (!bulkPanel.hidden) bulkText.focus();
+  };
+  document.getElementById("bulkAdd").onclick = () => {
+    const lines = bulkText.value.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+    if (!lines.length) { bulkMsg("追加する単語を入力してください。"); return; }
+    for (const line of lines) {
+      let f = line, b = "";
+      for (const sep of ["\t", ",", ",", "、"]) {
+        const i = line.indexOf(sep);
+        if (i !== -1) { f = line.slice(0, i).trim(); b = line.slice(i + 1).trim(); break; }
+      }
+      d.cards.push({ f, b });
+    }
+    save();
+    notice = `${lines.length} 枚のカードを追加しました`;
+    renderEdit();
   };
 }
 
